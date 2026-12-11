@@ -110,7 +110,26 @@ void openPreferences(void) {
 #ifndef BOARD_TRMNL_X
 void startBoardHardware(const WakeContext &wake, uint32_t init_time) {
   bool double_click = false;
+#ifdef BOARD_SEEED_RETERMINAL_E1003
+  // A white button woke the device: page through the playlist instead of reading the green button.
+  bool page_button = false;
+  if (wake.reason == ESP_SLEEP_WAKEUP_EXT1) {
+    const uint64_t woke_by = esp_sleep_get_ext1_wakeup_status();
+    if (woke_by & (1ULL << PIN_PAGE_PREV)) {
+      Log_info("Page up button - previous screen");
+      special_function = SF_REWIND; // asks the server for the previous screen, as the TRMNL X back tap does
+      special_function_chosen = true;
+      page_button = true;
+    } else if (woke_by & (1ULL << PIN_PAGE_NEXT)) {
+      Log_info("Page down button - next screen");
+      page_button = true; // a plain request gets the next screen
+    }
+    if (page_button) buzzer().beep(100);
+  }
+  if (wake.gpio && !page_button) {
+#else
   if (wake.gpio) {
+#endif
     Log_info("GPIO wakeup detected (%d)", wake.reason);
     ButtonPressResult button = read_button_presses();
     wait_for_serial();

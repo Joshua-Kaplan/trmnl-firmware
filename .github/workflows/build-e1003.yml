@@ -1,0 +1,48 @@
+name: build E1003 (page buttons)
+
+on:
+  push:
+    branches: ["e1003-page-buttons"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install PlatformIO Core
+        run: pip install --upgrade platformio==6.1.19
+
+      - name: Build TRMNL_X_E1003
+        run: pio run -e TRMNL_X_E1003
+
+      - name: Package files to flash
+        run: |
+          set -euo pipefail
+          out=flash-files
+          mkdir -p "$out"
+          cp .pio/build/TRMNL_X_E1003/firmware.bin "$out/firmware_0x20000.bin"
+          cp .pio/build/TRMNL_X_E1003/merged_firmware.bin "$out/full_image_0x0_ERASES_SETTINGS.bin"
+          # Blank otadata so the device boots the app at 0x20000 (keeps Wi-Fi and pairing in nvs)
+          head -c 8192 /dev/zero | tr '\0' '\377' > "$out/otadata_blank_0x13000.bin"
+          cat > "$out/HOW_TO_FLASH.txt" <<'EOF'
+          Flash with https://espressif.github.io/esptool-js/ in Chrome or Edge. Do NOT click Erase.
+            0x13000  otadata_blank_0x13000.bin
+            0x20000  firmware_0x20000.bin
+          This keeps Wi-Fi and TRMNL pairing.
+
+          full_image_0x0_ERASES_SETTINGS.bin is a full image for 0x0 only if the above fails;
+          it resets the device and you will need to set up Wi-Fi again.
+          EOF
+          ls -l "$out"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: E1003-page-buttons-firmware
+          path: flash-files/

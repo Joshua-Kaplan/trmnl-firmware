@@ -16,6 +16,23 @@
 #include <sleep_session.h>
 #include <status_screens.h>
 #include <trmnl_log.h>
+#ifdef BOARD_SEEED_RETERMINAL_E1003
+#include "driver/rtc_io.h"
+
+// Wake on any of the three top buttons (all active low). ext0 takes one pin only, so use ext1.
+static void e1003_enable_button_wakeup(void) {
+  const gpio_num_t pins[] = {(gpio_num_t)pDevice->interrupt_pin, (gpio_num_t)PIN_PAGE_PREV,
+                             (gpio_num_t)PIN_PAGE_NEXT};
+  uint64_t mask = 0;
+  for (gpio_num_t pin : pins) {
+    rtc_gpio_pullup_en(pin);
+    rtc_gpio_pulldown_dis(pin);
+    mask |= (1ULL << pin);
+  }
+  esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON); // keep the pull-ups during sleep
+  esp_sleep_enable_ext1_wakeup(mask, ESP_EXT1_WAKEUP_ANY_LOW);
+}
+#endif
 
 #include "driver/gpio.h"
 #include "esp_system.h"
@@ -117,6 +134,8 @@ static void enterSleep(bool keep_timer) {
 #elif defined(CONFIG_IDF_TARGET_ESP32S3)
 #ifdef BOARD_TRMNL_X
   esp_sleep_enable_ext0_wakeup((gpio_num_t)PIN_INTERRUPT, 0);
+#elif defined(BOARD_SEEED_RETERMINAL_E1003)
+  e1003_enable_button_wakeup();
 #else
   esp_sleep_enable_ext0_wakeup((gpio_num_t)pDevice->interrupt_pin, 0);
 #endif
@@ -185,6 +204,8 @@ void goToSleepButtonOnly(void) {
 #elif CONFIG_IDF_TARGET_ESP32S3
 #ifdef BOARD_TRMNL_X
   esp_sleep_enable_ext0_wakeup((gpio_num_t)PIN_INTERRUPT, 0);
+#elif defined(BOARD_SEEED_RETERMINAL_E1003)
+  e1003_enable_button_wakeup();
 #else
   esp_sleep_enable_ext0_wakeup((gpio_num_t)pDevice->interrupt_pin, 0);
 #endif

@@ -13,6 +13,9 @@ void pins_init(void) {
 #else
   io_conf.pin_bit_mask = (1ULL << pDevice->interrupt_pin);
 #endif
+#ifdef BOARD_SEEED_RETERMINAL_E1003
+  io_conf.pin_bit_mask |= (1ULL << PIN_PAGE_PREV) | (1ULL << PIN_PAGE_NEXT);
+#endif
   io_conf.pull_down_en = GPIO_PULLDOWN_DISABLE;
   io_conf.pull_up_en = GPIO_PULLUP_ENABLE;
   gpio_config(&io_conf);

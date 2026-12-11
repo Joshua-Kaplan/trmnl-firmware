@@ -213,6 +213,10 @@ enum {
 #define EPD_EN_PIN   11
 #define EPD_BUSY_PIN 13
 #define EPD_VCC_EN   21
+// The two white buttons on top: page up (left) shows the previous screen, page down (right) the next.
+// The green refresh button is pDevice->interrupt_pin (GPIO3).
+#define PIN_PAGE_PREV 5
+#define PIN_PAGE_NEXT 4
 #endif
 
 #define GPIO_PIN_SET                    1
