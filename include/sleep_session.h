@@ -12,9 +12,12 @@
 /** Prepare peripherals, enable timer + GPIO wake, enter deep sleep. */
 void goToSleep(void);
 
-#ifdef BOARD_TRMNL_X
+#if defined(BOARD_TRMNL_X) || defined(BOARD_SEEED_RETERMINAL_E1003)
 /** Sleeps until the last sleep's timer. Returns without sleeping if it is already due. */
 void goToSleepKeepingTimer(void);
+
+/** Whether the last sleep's timer has come due, so a refresh is owed. */
+bool sleepTimerIsDue(void);
 #endif
 
 /** Sync the clock from NTP and set time_since_sleep from the time goToSleep saved (0 when unsynced). */

@@ -560,7 +560,7 @@ https_request_err_e downloadAndShow(float batteryVoltage) {
     if (!_curPath.isEmpty() && (_curPath != String(szTemp) || _lastPath.isEmpty()))
       preferences.putString(PREFERENCES_LAST_PATH_KEY, _curPath);
     preferences.putString(PREFERENCES_CURRENT_PATH_KEY, String(szTemp));
-#ifdef BOARD_TRMNL_X
+#if defined(BOARD_TRMNL_X) || defined(BOARD_SEEED_RETERMINAL_E1003)
     update_playlist_order(preferences, szTemp, _curPath.c_str());
 #endif
     preferences.putString(PREFERENCES_BROWSE_PATH_KEY, String(szTemp));
@@ -637,7 +637,7 @@ https_request_err_e downloadAndShow(float batteryVoltage) {
     if (!_curPath.isEmpty() && (_curPath != String(szTemp) || _lastPath.isEmpty()))
       preferences.putString(PREFERENCES_LAST_PATH_KEY, _curPath);
     preferences.putString(PREFERENCES_CURRENT_PATH_KEY, String(szTemp));
-#ifdef BOARD_TRMNL_X
+#if defined(BOARD_TRMNL_X) || defined(BOARD_SEEED_RETERMINAL_E1003)
     update_playlist_order(preferences, szTemp, _curPath.c_str());
 #endif
     preferences.putString(PREFERENCES_BROWSE_PATH_KEY, String(szTemp));

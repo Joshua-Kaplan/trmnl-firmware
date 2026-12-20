@@ -12,6 +12,7 @@
 #include <pins.h>
 #include <power.h>
 #include <preferences_persistence.h>
+#include <saved_screens.h>
 #include <sleep_session.h>
 #include <touch_i2c_lock.h>
 #include <trmnl_log.h>
@@ -116,13 +117,13 @@ void startBoardHardware(const WakeContext &wake, uint32_t init_time) {
   if (wake.reason == ESP_SLEEP_WAKEUP_EXT1) {
     const uint64_t woke_by = esp_sleep_get_ext1_wakeup_status();
     if (woke_by & (1ULL << PIN_PAGE_PREV)) {
-      Log_info("Page up button - previous screen");
-      special_function = SF_REWIND; // asks the server for the previous screen, as the TRMNL X back tap does
-      special_function_chosen = true;
+      Log_info("Page up button - previous saved screen");
+      saved_screen_step = -1; // bl_init shows it from flash
       page_button = true;
     } else if (woke_by & (1ULL << PIN_PAGE_NEXT)) {
-      Log_info("Page down button - next screen");
-      page_button = true; // a plain request gets the next screen
+      Log_info("Page down button - next saved screen");
+      saved_screen_step = 1;
+      page_button = true;
     }
     if (page_button) buzzer().beep(100);
   }

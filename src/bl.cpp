@@ -6,6 +6,7 @@
 #include <display_session.h>
 #include <globals.h>
 #include <request_handling.h>
+#include <saved_screens.h>
 #include <setup_session.h>
 #include <sleep_session.h>
 #include <status_screens.h>
@@ -44,6 +45,23 @@ void bl_init(void) {
   WakeContext wake = readWakeContext();
   openPreferences();
   startBoardHardware(wake, init_time);
+#ifdef BOARD_SEEED_RETERMINAL_E1003
+  // A white button: page through the saved screens without Wi-Fi, then sleep until the refresh that
+  // was already planned. If that refresh is due now, put it off a full interval so the screen just
+  // paged to stays up.
+  if (saved_screen_step != 0) {
+    if (show_saved_screen(saved_screen_step)) {
+      display_sleep();
+      if (sleepTimerIsDue()) goToSleep();
+      goToSleepKeepingTimer();
+      goToSleep(); // not reached: both sleep
+    } else if (saved_screen_step < 0) {
+      // Nothing saved yet: ask the server for the previous screen, as the TRMNL X back tap does
+      special_function = SF_REWIND;
+      special_function_chosen = true;
+    } // page down with nothing saved: the normal request gets the next screen
+  }
+#endif
   if (wake.reason != ESP_SLEEP_WAKEUP_TIMER) showWakeLogo();
   logVersions();
 #ifdef BOARD_TRMNL_X

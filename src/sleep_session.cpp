@@ -42,13 +42,14 @@ static void e1003_enable_button_wakeup(void) {
 #include <iqs323_task.h>
 #include <touchbar_gesture.h>
 
-#include "esp_rtc_time.h"
 #include "rtc_wake_stub_trmnl_x.h"
 #endif
 
 #define AWAKE_TIME_LIMIT_MS (20 * 60 * 1000) // longer than the 15 minute Wi-Fi portal
 
-#ifdef BOARD_TRMNL_X
+#if defined(BOARD_TRMNL_X) || defined(BOARD_SEEED_RETERMINAL_E1003)
+#define KEEPS_SLEEP_TIMER
+#include "esp_rtc_time.h"
 #define KEPT_TIMER_MIN_SLEEP_US (1 * SLEEP_uS_TO_S_FACTOR) // if due while preparing for sleep
 
 // RTC time of the last sleep's timer, 0 if none
@@ -58,7 +59,7 @@ RTC_DATA_ATTR static uint64_t next_timer_wake_rtc_us = 0;
 // The refresh interval, or (keep_timer) the time left on the last sleep's timer
 static uint64_t timerSleepUs([[maybe_unused]] bool keep_timer) {
   uint64_t sleep_us = (uint64_t)refreshInterval.seconds() * SLEEP_uS_TO_S_FACTOR;
-#ifdef BOARD_TRMNL_X
+#ifdef KEEPS_SLEEP_TIMER
   const uint64_t now = esp_rtc_get_time_us();
   if (keep_timer && next_timer_wake_rtc_us != 0) {
     const uint64_t remaining = next_timer_wake_rtc_us > now ? next_timer_wake_rtc_us - now : 0;
@@ -166,9 +167,11 @@ static void enterSleep(bool keep_timer) {
 
 void goToSleep(void) { enterSleep(false); }
 
-#ifdef BOARD_TRMNL_X
+#ifdef KEEPS_SLEEP_TIMER
+bool sleepTimerIsDue(void) { return next_timer_wake_rtc_us != 0 && esp_rtc_get_time_us() >= next_timer_wake_rtc_us; }
+
 void goToSleepKeepingTimer(void) {
-  if (next_timer_wake_rtc_us != 0 && esp_rtc_get_time_us() >= next_timer_wake_rtc_us) {
+  if (sleepTimerIsDue()) {
     Log_info("Sleep timer already due - not sleeping");
     return;
   }
